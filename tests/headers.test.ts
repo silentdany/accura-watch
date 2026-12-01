@@ -14,7 +14,7 @@ const REQUIRED = {
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Strict-Transport-Security": `max-age=${HSTS_MAX_AGE}`,
+  "Strict-Transport-Security": `max-age=${HSTS_MAX_AGE}; includeSubDomains; preload`,
 } as const;
 
 function expectSecurityHeaders(headers: Headers) {
