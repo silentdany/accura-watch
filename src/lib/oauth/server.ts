@@ -367,6 +367,7 @@ function formResource(value: string, expected: string): OauthFailure | null {
  */
 async function replayedCode(codeId: string): Promise<OauthFailure> {
   await prisma.oauthGrant.updateMany({ where: { familyId: codeId, revokedAt: null }, data: { revokedAt: new Date() } });
+  invalidate(CACHE_TAGS.oauthGrants);
   return fail("invalid_grant", "Authorization code was already used; tokens issued with it are revoked.");
 }
 
