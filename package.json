@@ -15,11 +15,11 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
-    "db:sync": "node scripts/db-sync.mjs",
-    "test": "vitest run"
+    "db:sync": "node scripts/db-sync.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.16.1",
