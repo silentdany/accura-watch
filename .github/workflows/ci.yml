@@ -18,6 +18,9 @@ jobs:
           --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      BETTER_AUTH_SECRET: test-only-secret-not-used-anywhere-else
+      BETTER_AUTH_URL: http://127.0.0.1:3310
+      CRON_SECRET: test-only-cron-secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,3 +33,7 @@ jobs:
       - run: npx prisma db push --skip-generate
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          CI: true
