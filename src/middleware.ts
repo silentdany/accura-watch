@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+import { applySecurityHeaders, isConsentPath } from "@/lib/security-headers";
 
 /** Paths that authenticate themselves (Bearer token / cron secret) or are public. */
 const PUBLIC = ["/login", "/api/auth", "/api/cron", "/api/mcp", "/api/v1", "/api/oauth", "/oauth", "/.well-known", "/llms.txt", "/robots.txt"];
@@ -19,19 +20,24 @@ function isUnder(pathname: string, prefixes: string[]): boolean {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+function withSecurityHeaders(response: NextResponse, pathname: string): NextResponse {
+  applySecurityHeaders(response.headers, { formActionSelf: !isConsentPath(pathname) });
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   if (isUnder(pathname, KEY_IN_QUERY) && searchParams.has("key")) {
-    return NextResponse.next({ headers: KEY_DEPRECATION_HEADERS });
+    return withSecurityHeaders(NextResponse.next({ headers: KEY_DEPRECATION_HEADERS }), pathname);
   }
-  if (isUnder(pathname, PUBLIC)) return NextResponse.next();
+  if (isUnder(pathname, PUBLIC)) return withSecurityHeaders(NextResponse.next(), pathname);
 
   if (!getSessionCookie(request)) {
     const login = new URL("/login", request.url);
     login.searchParams.set("next", pathname);
-    return NextResponse.redirect(login);
+    return withSecurityHeaders(NextResponse.redirect(login), pathname);
   }
-  return NextResponse.next();
+  return withSecurityHeaders(NextResponse.next(), pathname);
 }
 
 export const config = {

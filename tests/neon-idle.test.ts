@@ -310,4 +310,26 @@ describe("login page owner check", () => {
     expect(await ownerExists()).toBe(true);
     expect(db.calls).toEqual([]);
   });
+
+  it("does not query the database on a second GET /login once an owner exists", async () => {
+    const { loadLoginPage } = await import("@/app/login/load");
+    db.on("user.count", () => 1);
+    const first = await loadLoginPage();
+    expect(first).toEqual({ signupAllowed: false, nextPath: "/" });
+    expect(db.calls).toEqual(["user.count"]);
+    db.calls = [];
+    const second = await loadLoginPage("/oauth/authorize?client_id=x");
+    expect(second).toEqual({ signupAllowed: false, nextPath: "/oauth/authorize?client_id=x" });
+    expect(db.calls).toEqual([]);
+  });
+
+  it("looks the owner up again after the sign-up hook drops the cache", async () => {
+    const { invalidate, CACHE_TAGS } = await import("@/lib/cache");
+    db.on("user.count", () => 1);
+    expect(await ownerExists()).toBe(true);
+    db.calls = [];
+    invalidate(CACHE_TAGS.owner);
+    expect(await ownerExists()).toBe(true);
+    expect(db.calls).toEqual(["user.count"]);
+  });
 });

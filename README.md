@@ -47,6 +47,8 @@ On Vercel, nothing to do: the build runs `scripts/db-sync.mjs`, which detects th
 2. Deploy. The `vercel-build` script syncs the database schema (`scripts/db-sync.mjs`) before building. Additive changes apply automatically; a destructive change fails the build instead of dropping data. Only production builds (`VERCEL_ENV=production`) sync it; preview and development builds skip without connecting, so a preview never changes the production schema. Run by hand outside Vercel, `npm run db:sync` syncs as before.
 3. `vercel.json` schedules `/api/cron/collect` hourly. The **Vercel Hobby** plan only allows daily crons, so either upgrade or enable `.github/workflows/collect.yml` (set the `WATCH_URL` and `CRON_SECRET` secrets and the `ENABLE_COLLECT_WORKFLOW=true` variable). Any external cron hitting the endpoint with `Authorization: Bearer $CRON_SECRET` also works.
 
+Every response sends `Content-Security-Policy` (no `'unsafe-eval'`; `'unsafe-inline'` is required for Next.js inline scripts; `form-action 'self'` everywhere except `/oauth/authorize` and `/oauth/decision`, where it is omitted so the consent form can return to a loopback or app-scheme client), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Strict-Transport-Security` (same value as Vercel: `max-age=63072000; includeSubDomains; preload`).
+
 ## Data collection
 
 `/api/cron/collect` is safe to call as often as you like. Each (site, source) pair has its own cadence, so APIs aren't hammered and OpenSEO isn't paid for twice:
